@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Game Kimia</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('https://img.freepik.com/free-vector/hand-drawn-science-education-background_23-2148499325.jpg') no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: rgba(255,255,255,0.9);
+      padding: 20px;
+      border-radius: 15px;
+      width: 400px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+    h1 {
+      margin-bottom: 20px;
+    }
+    #question {
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    input {
+      width: 90%;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    #message {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    #timer {
+      margin-top: 10px;
+      font-size: 18px;
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Game Kimia</h1>
+    <button id="startBtn">Mulai</button>
+    <div id="gameArea" style="display:none;">
+      <div id="question"></div>
+      <input type="text" id="answer" placeholder="Tulis jawaban..." />
+      <br />
+      <button id="submitBtn" disabled>Submit</button>
+      <button id="nextBtn" style="display:none;">Next</button>
+      <button id="changeBtn" style="display:none;">Ganti Pertanyaan</button>
+      <div id="message"></div>
+      <div id="timer"></div>
+      <div id="score">Skor: 0</div>
+      <div id="level">Level: 1</div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {q:"Apa lambang kimia dari Air?",a:"H2O",level:1},
+      {q:"Unsur kimia dengan simbol Na adalah?",a:"Natrium",level:1},
+      {q:"Gas yang diperlukan untuk pernapasan?",a:"Oksigen",level:1},
+      {q:"Unsur paling ringan di tabel periodik?",a:"Hidrogen",level:1},
+      {q:"Apa lambang kimia Karbon?",a:"C",level:1},
+
+      {q:"Asam yang terdapat pada jeruk?",a:"Asam sitrat",level:2},
+      {q:"Rumus kimia garam dapur?",a:"NaCl",level:2},
+      {q:"Gas apa yang dipakai tumbuhan untuk fotosintesis?",a:"Karbon dioksida",level:2},
+      {q:"Unsur dengan simbol K?",a:"Kalium",level:2},
+      {q:"Senyawa utama pada kapur?",a:"CaCO3",level:2},
+
+      {q:"Bahan bakar utama pada lilin?",a:"Parafin",level:3},
+      {q:"Gas apa yang menyebabkan efek rumah kaca?",a:"CO2",level:3},
+      {q:"Apa nama ilmiah alkohol?",a:"Etanol",level:3},
+      {q:"Unsur dengan nomor atom 26?",a:"Besi",level:3},
+      {q:"Apa larutan yang memiliki pH < 7?",a:"Asam",level:3},
+
+      {q:"Nama ilmiah baking soda?",a:"Natrium bikarbonat",level:4},
+      {q:"Senyawa apa penyusun plastik PET?",a:"Polietilen tereftalat",level:4},
+      {q:"Unsur paling elektronegatif?",a:"Fluorin",level:4},
+      {q:"Rumus kimia Amonia?",a:"NH3",level:4},
+      {q:"Unsur penyusun utama kaca?",a:"Silikon dioksida",level:4},
+
+      {q:"Nama ilmiah H2SO4?",a:"Asam sulfat",level:5},
+      {q:"Gas mulia dengan nomor atom 10?",a:"Neon",level:5},
+      {q:"Apa nama senyawa CH4?",a:"Metana",level:5},
+      {q:"Senyawa yang menjadi penyebab hujan asam?",a:"SO2",level:5},
+      {q:"Unsur radioaktif pertama yang ditemukan?",a:"Radium",level:5},
+
+      {q:"Nama ilmiah gula tebu?",a:"Sukrosa",level:5},
+      {q:"Senyawa penyusun asap rokok berbahaya?",a:"Nikotin",level:5},
+      {q:"Unsur logam cair pada suhu ruang?",a:"Raksa",level:5},
+      {q:"Simbol kimia untuk Emas?",a:"Au",level:5},
+      {q:"Unsur penyusun utama protein?",a:"Nitrogen",level:5},
+    ];
+
+    let usedIndexes = [];
+    let score = 0;
+    let level = 1;
+    let currentQuestion = null;
+    let timer;
+    let timeLeft = 25;
+    const questionsPerLevel = 3;
+    let correctAnswersInLevel = 0;
+
+    const startBtn = document.getElementById("startBtn");
+    const gameArea = document.getElementById("gameArea");
+    const questionEl = document.getElementById("question");
+    const answerEl = document.getElementById("answer");
+    const submitBtn = document.getElementById("submitBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const changeBtn = document.getElementById("changeBtn");
+    const messageEl = document.getElementById("message");
+    const timerEl = document.getElementById("timer");
+    const scoreEl = document.getElementById("score");
+    const levelEl = document.getElementById("level");
+
+    startBtn.addEventListener("click", () => {
+      usedIndexes = [];
+      score = 0;
+      level = 1;
+      correctAnswersInLevel = 0;
+      scoreEl.textContent = "Skor: " + score;
+      levelEl.textContent = "Level: " + level;
+      answerEl.style.display = "inline-block";
+      submitBtn.style.display = "inline-block";
+      timerEl.style.display = "block";
+      startBtn.style.display = "none";
+      gameArea.style.display = "block";
+      loadQuestion();
+    });
+
+    answerEl.addEventListener("input", () => {
+      submitBtn.disabled = answerEl.value.trim() === "";
+    });
+
+    submitBtn.addEventListener("click", () => {
+      clearInterval(timer);
+      submitBtn.disabled = true;
+      answerEl.disabled = true;
+
+      if(answerEl.value.trim().toLowerCase() === currentQuestion.a.toLowerCase()){
+        messageEl.textContent = "JAWABAN BENAR ✅";
+        score++;
+        correctAnswersInLevel++;
+        scoreEl.textContent = "Skor: " + score;
+      } else {
+        messageEl.textContent = "Jawaban salah ❌";
+      }
+      nextBtn.style.display = "inline-block";
+      changeBtn.style.display = "none";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      nextBtn.style.display = "none";
+      answerEl.disabled = false;
+
+      if(correctAnswersInLevel >= questionsPerLevel){
+        if(level === 5){
+          showWinMessage();
+          return;
+        } else {
+          level++;
+          levelEl.textContent = "Level: " + level;
+          correctAnswersInLevel = 0;
+        }
+      }
+      loadQuestion();
+    });
+
+    changeBtn.addEventListener("click", () => {
+      changeBtn.style.display = "none";
+      messageEl.textContent = "";
+      answerEl.disabled = false;
+      answerEl.value = "";
+      submitBtn.disabled = true;
+      loadQuestion();
+    });
+
+    function loadQuestion(){
+      clearInterval(timer);
+      messageEl.textContent = "";
+      answerEl.value = "";
+      answerEl.disabled = false;
+      submitBtn.disabled = true;
+      nextBtn.style.display = "none";
+      changeBtn.style.display = "none";
+
+      let available = questions.filter((q,i)=>!usedIndexes.includes(i) && q.level===level);
+      if(available.length === 0){
+        questionEl.textContent = "Soal habis di level ini.";
+        answerEl.style.display = "none";
+        submitBtn.style.display = "none";
+        timerEl.style.display = "none";
+        nextBtn.style.display = "none";
+        changeBtn.style.display = "none";
+        return;
+      }
+      let randIndex = Math.floor(Math.random()*available.length);
+      currentQuestion = available[randIndex];
+      let realIndex = questions.indexOf(currentQuestion);
+      usedIndexes.push(realIndex);
+
+      questionEl.textContent = currentQuestion.q;
+      answerEl.focus();
+
+      timeLeft = 25;
+      timerEl.textContent = "Waktu: " + timeLeft;
+      timer = setInterval(()=>{
+        timeLeft--;
+        timerEl.textContent = "Waktu: " + timeLeft;
+        if(timeLeft <= 0){
+          clearInterval(timer);
+          messageEl.textContent = "WAKTU HABIS";
+          changeBtn.style.display = "inline-block";
+          submitBtn.disabled = true;
+          answerEl.disabled = true;
+          nextBtn.style.display = "none";
+        }
+      },1000);
+    }
+
+    function showWinMessage(){
+      clearInterval(timer);
+      questionEl.textContent = "SELAMAT ANDA MENANG 🎉";
+      messageEl.textContent = "Skor akhir Anda: " + score;
+      answerEl.style.display = "none";
+      submitBtn.style.display = "none";
+      nextBtn.style.display = "none";
+      changeBtn.style.display = "none";
+      timerEl.style.display = "none";
+    }
+  </script>
+</body>
+</html>
